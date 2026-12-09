@@ -112,8 +112,8 @@ public class ChatGptCourseInitializer implements ApplicationRunner {
     }
 
     private Lesson getOrCreateLesson(Section section, String title, String content, int sortOrder) {
-        return lessonRepository.findBySectionIdOrderBySortOrderAsc(section.getId()).stream()
-                .filter(lesson -> lesson.getTitle().equals(title))
+        Lesson lesson = lessonRepository.findBySectionIdOrderBySortOrderAsc(section.getId()).stream()
+                .filter(candidate -> candidate.getTitle().equals(title))
                 .findFirst()
                 .orElseGet(() -> lessonRepository.save(Lesson.builder()
                         .title(title)
@@ -121,6 +121,20 @@ public class ChatGptCourseInitializer implements ApplicationRunner {
                         .sortOrder(sortOrder)
                         .section(section)
                         .build()));
+        String imagePath = imagePathFor(title);
+        if (imagePath != null && !imagePath.equals(lesson.getImagePath())) {
+            lesson.setImagePath(imagePath);
+            lesson = lessonRepository.save(lesson);
+        }
+        return lesson;
+    }
+
+    private String imagePathFor(String title) {
+        return switch (title) {
+            case "Šta je ChatGPT?" -> "/images/lessons/chatgpt-modul1-lekcija1.1.jpeg";
+            case "Kako funkcioniše razgovor sa ChatGPT-om?" -> "/images/lessons/chatgpt-modul1-lekcija1.2.jpeg";
+            default -> null;
+        };
     }
 
     private void ensureExercise(Lesson lesson, ExerciseSeed seed) {
