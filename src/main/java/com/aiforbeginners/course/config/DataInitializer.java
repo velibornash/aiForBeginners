@@ -31,7 +31,18 @@ public class DataInitializer implements CommandLineRunner {
         if (quizQuestionRepository.count() == 0) {
             initQuiz();
         }
+        fixMiniCheckHeading();
         initFirstLessonImage();
+    }
+
+    private void fixMiniCheckHeading() {
+        for (Lesson lesson : lessonRepository.findAll()) {
+            String content = lesson.getContent();
+            if (content != null && content.contains("Mini proveru")) {
+                lesson.setContent(content.replace("Mini proveru", "Mini provera"));
+                lessonRepository.save(lesson);
+            }
+        }
     }
 
     private void initFirstLessonImage() {
@@ -43,7 +54,28 @@ public class DataInitializer implements CommandLineRunner {
                 "/images/lessons/lekcija4.jpeg",
                 "/images/lessons/lekcija5.jpeg",
                 "/images/lessons/lekcija6.jpeg",
-                "/images/lessons/lekcija7.jpeg");
+                "/images/lessons/lekcija7.jpeg",
+                "/images/lessons/lekcija8.jpeg",
+                "/images/lessons/lekcija9.jpeg",
+                "/images/lessons/lekcija10.jpeg",
+                "/images/lessons/lekcija11.jpeg",
+                "/images/lessons/lekcija12.jpeg",
+                "/images/lessons/lekcija13.jpeg",
+                "/images/lessons/lekcija14.jpeg",
+                "/images/lessons/lekcija15.jpeg",
+                "/images/lessons/lekcija16.jpeg",
+                "/images/lessons/lekcija17.jpeg",
+                "/images/lessons/lekcija18.jpeg",
+                "/images/lessons/lekcija19.jpeg",
+                "/images/lessons/lekcija20.jpeg",
+                "/images/lessons/lekcija21.jpeg",
+                "/images/lessons/lekcija22.jpeg",
+                "/images/lessons/lekcija23.jpeg",
+                "/images/lessons/lekcija24.jpeg",
+                "/images/lessons/lekcija25.jpeg",
+                "/images/lessons/lekcija26.jpeg",
+                "/images/lessons/lekcija27.jpeg",
+                "/images/lessons/lekcija28.jpeg");
 
         for (int i = 0; i < Math.min(lessons.size(), imagePaths.size()); i++) {
             Lesson lesson = lessons.get(i);
@@ -142,7 +174,7 @@ public class DataInitializer implements CommandLineRunner {
         html.append("<div class=\"lesson-image-placeholder p-4 my-3 text-center border rounded\" role=\"img\" ");
         html.append("aria-label=\"").append(escapeHtml(lesson[5])).append("\">");
         html.append("<strong>Slika za lekciju</strong><br><span>").append(escapeHtml(lesson[5])).append("</span></div>");
-        html.append("<h4>Mini proveru</h4><p>Na kraju lekcije reši interaktivnu vežbu ispod teksta.</p>");
+        html.append("<h4>Mini provera</h4><p>Na kraju lekcije reši interaktivnu vežbu ispod teksta.</p>");
         return html.toString();
     }
 
