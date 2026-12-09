@@ -31,6 +31,27 @@ public class DataInitializer implements CommandLineRunner {
         if (quizQuestionRepository.count() == 0) {
             initQuiz();
         }
+        initFirstLessonImage();
+    }
+
+    private void initFirstLessonImage() {
+        List<Lesson> lessons = lessonRepository.findAllBySectionSortOrderThenLessonSortOrder();
+        List<String> imagePaths = List.of(
+                "/images/lessons/lekcija1.jpeg",
+                "/images/lessons/lekcija2.jpeg",
+                "/images/lessons/lekcija3.jpeg",
+                "/images/lessons/lekcija4.jpeg",
+                "/images/lessons/lekcija5.jpeg",
+                "/images/lessons/lekcija6.jpeg",
+                "/images/lessons/lekcija7.jpeg");
+
+        for (int i = 0; i < Math.min(lessons.size(), imagePaths.size()); i++) {
+            Lesson lesson = lessons.get(i);
+            if (lesson.getImagePath() == null || lesson.getImagePath().isBlank()) {
+                lesson.setImagePath(imagePaths.get(i));
+                lessonRepository.save(lesson);
+            }
+        }
     }
 
     private void initUsers() {

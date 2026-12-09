@@ -48,6 +48,7 @@
         border-radius: 8px;
         padding: 0.75rem 1rem;
     }
+    .lesson-content.has-image .lesson-image-placeholder { display: none; }
 </style>
 
 <div class="container my-4">
@@ -61,10 +62,13 @@
         <h2 th:text="${lesson.title}" class="mb-4">Naslov lekcije</h2>
 
         <div th:if="${lesson.imagePath}" class="mb-4 text-center">
-            <img th:src="${lesson.imagePath}" class="img-fluid rounded shadow-sm" style="max-height:450px" alt="Slika lekcije">
+            <img th:src="${lesson.imagePath}" class="img-fluid rounded shadow-sm" style="max-height:450px"
+                 th:alt="${lesson.title}" alt="Slika lekcije">
         </div>
 
-        <div class="lesson-content" th:utext="${lesson.content}">
+        <div class="lesson-content"
+             th:classappend="${lesson.imagePath != null and !#strings.isEmpty(lesson.imagePath)} ? 'has-image' : ''"
+             th:utext="${lesson.content}">
             Sadržaj lekcije...
         </div>
     </div>
@@ -75,16 +79,16 @@
         <div class="scenario-header p-4 text-white position-relative" style="background: linear-gradient(135deg, #1e1b2e 0%, #2f2747 60%, #46284f 100%);">
             <div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
                 <div>
-                    <div class="text-uppercase tracking-wider small fw-semibold" style="letter-spacing: 2px; color: #a594c7;">SCENARIO</div>
+                    <div class="text-uppercase tracking-wider small fw-semibold" style="letter-spacing: 2px; color: #a594c7;">VEŽBA</div>
                     <h3 class="fw-bold mb-0 text-white"
-                        th:text="${lesson.scenarioTitle != null and not #strings.isEmpty(lesson.scenarioTitle) ? lesson.scenarioTitle : 'Interaktivni scenario'}">
-                        Interaktivni scenario
+                        th:text="${lesson.scenarioTitle != null and not #strings.isEmpty(lesson.scenarioTitle) ? lesson.scenarioTitle : 'Interaktivna vežba'}">
+                        Interaktivna vežba
                     </h3>
                 </div>
                 <div>
                     <span class="badge rounded-pill px-3 py-2 fw-normal" id="scenarioStatusBadge"
                           style="background: rgba(255, 255, 255, 0.15); border: 1px solid rgba(255, 255, 255, 0.25); font-size: 0.85rem;">
-                        Ready
+                        Spremno
                     </span>
                 </div>
             </div>
@@ -97,13 +101,6 @@
                 Analiziraj situaciju i izaberi najprikladniji odgovor.
             </p>
 
-            <div class="d-flex justify-content-center flex-wrap gap-2 mb-4">
-                <span class="badge rounded-pill bg-white text-secondary border px-3 py-2">Prijava rizika</span>
-                <span class="badge rounded-pill bg-white text-secondary border px-3 py-2">Kontrola pristupa</span>
-                <span class="badge rounded-pill bg-white text-secondary border px-3 py-2">Evakuacija</span>
-                <span class="badge rounded-pill bg-white text-secondary border px-3 py-2">Saradnja sa službama</span>
-            </div>
-
             <div>
                 <button type="button" class="btn btn-lg px-5 py-3 text-white fw-bold shadow" id="btnStartScenario"
                         style="background-color: #2b1c3d; border-radius: 8px; border: none; transition: transform 0.15s ease;">
@@ -111,14 +108,14 @@
                 </button>
             </div>
             <div class="text-muted small mt-2">
-                <span th:text="${exercises.size()}">2</span> odluke · Predefinisani scenario
+                <span th:text="${exercises.size()}">2</span> pitanja · Vežba za ovu lekciju
             </div>
         </div>
 
         <!-- SCENARIO ACTIVE INTERACTIVE VIEW (Hidden initially) -->
         <div id="scenarioActiveView" class="p-4 p-md-5" style="display: none; background: #faf9fc;">
             <p class="text-muted mb-4 small">
-                U svakoj od <span th:text="${exercises.size()}">2</span> odluke izaberi reakciju koja najbolje štiti ljude i poštuje zvaničnu proceduru.
+                Odgovori na svako pitanje i pročitaj povratnu informaciju pre nego što nastaviš.
             </p>
 
             <!-- CHAT HISTORY OF COMPLETED QUESTIONS -->
@@ -134,7 +131,7 @@
                 <div class="mb-3 text-warning fs-3" id="scenarioStars">★★★★★</div>
                 <h4 class="fw-bold text-dark mb-2" id="scenarioCompleteTitle">Vežba je uspešno završena!</h4>
                 <p class="text-muted mx-auto mb-4" style="max-width: 650px;" id="completionSummaryText">
-                    Odlično razumeš krizni redosled. Prepoznaješ šta treba prijaviti, kada se udaljiti i kako sarađivati bez preuzimanja tuđih ovlašćenja.
+                    Pregledaj povratnu informaciju i utvrdi koncepte iz ove lekcije.
                 </p>
                 <div class="d-flex justify-content-center gap-3">
                     <button type="button" class="btn btn-outline-dark" id="btnRestartScenario">
@@ -193,7 +190,7 @@ document.addEventListener('DOMContentLoaded', function () {
     btnStart.addEventListener('click', function () {
         introView.style.display = 'none';
         activeView.style.display = 'block';
-        statusBadge.textContent = 'In progress';
+        statusBadge.textContent = 'U toku';
         statusBadge.style.background = '#28a745';
         statusBadge.style.color = '#ffffff';
         statusBadge.style.border = 'none';
@@ -206,7 +203,7 @@ document.addEventListener('DOMContentLoaded', function () {
     btnRestart.addEventListener('click', function () {
         completeBox.style.display = 'none';
         currentBox.style.display = 'block';
-        statusBadge.textContent = 'In progress';
+        statusBadge.textContent = 'U toku';
         statusBadge.style.background = '#28a745';
         currentIndex = 0;
         correctCount = 0;
@@ -234,7 +231,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
         currentBox.innerHTML = `
             <div class="mb-4">
-                <div class="small text-muted mb-2 fw-semibold">Scenario</div>
+                <div class="small text-muted mb-2 fw-semibold">Pitanje</div>
                 <div class="p-3 bg-white rounded-3 border mb-3 shadow-sm" style="font-size: 1.05rem; font-weight: 500; color: #1c1829;">
                     ${escapeHtml(q.prompt)}
                 </div>
@@ -295,7 +292,7 @@ document.addEventListener('DOMContentLoaded', function () {
         setTimeout(function () {
             historyBox.innerHTML += `
                 <div class="mb-4">
-                    <div class="small text-muted mb-1 fw-semibold">Scenario</div>
+                    <div class="small text-muted mb-1 fw-semibold">Pitanje</div>
                     <div class="p-3 bg-white rounded-3 border mb-2" style="color: #1c1829;">
                         ${escapeHtml(q.prompt)}
                     </div>
@@ -317,7 +314,7 @@ document.addEventListener('DOMContentLoaded', function () {
     function finishScenario() {
         currentBox.style.display = 'none';
         completeBox.style.display = 'block';
-        statusBadge.textContent = 'Complete';
+        statusBadge.textContent = 'Završeno';
         statusBadge.style.background = '#1e1b2e';
         statusBadge.style.color = '#ffffff';
 
@@ -345,7 +342,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
         var msg = passed
             ? (completeMsgPositive || 'Odlično, izabrali ste najprikladniji odgovor. Nastavi tako!')
-            : (completeMsgNegative || 'Ponovi lekciju i obrati pažnju na protokole pre nego što završiš vežbu.');
+            : (completeMsgNegative || 'Pregledaj lekciju i pokušaj ponovo.');
 
         var summaryEl = document.getElementById('completionSummaryText');
         summaryEl.textContent = msg + ' (' + correctCount + '/' + total + ' tačnih odgovora).';
