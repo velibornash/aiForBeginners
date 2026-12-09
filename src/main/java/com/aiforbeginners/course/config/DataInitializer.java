@@ -3,6 +3,7 @@ package com.aiforbeginners.course.config;
 import com.aiforbeginners.course.model.*;
 import com.aiforbeginners.course.repository.*;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
@@ -20,6 +21,12 @@ public class DataInitializer implements CommandLineRunner {
     private final ExerciseRepository exerciseRepository;
     private final QuizQuestionRepository quizQuestionRepository;
     private final PasswordEncoder passwordEncoder;
+
+    @Value("${app.bootstrap.admin-password:admin123}")
+    private String adminPassword;
+
+    @Value("${app.bootstrap.user-password:user123}")
+    private String demoUserPassword;
 
     @Override
     @Transactional
@@ -91,12 +98,12 @@ public class DataInitializer implements CommandLineRunner {
             userRepository.save(User.builder()
                     .firstName("AI").lastName("Administrator")
                     .email("admin@ai-beginners.local")
-                    .password(passwordEncoder.encode("admin123"))
+                    .password(passwordEncoder.encode(adminPassword))
                     .role(Role.ADMIN).enabled(true).build());
             userRepository.save(User.builder()
                     .firstName("AI").lastName("User")
                     .email("user@ai-beginners.local")
-                    .password(passwordEncoder.encode("user123"))
+                    .password(passwordEncoder.encode(demoUserPassword))
                     .role(Role.USER).enabled(true).build());
         }
     }

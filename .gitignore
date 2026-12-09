@@ -15,3 +15,6 @@ course_uploads.tar.gz
 
 # Local secrets
 application-local.properties
+.env
+.env.*
+!.env.example

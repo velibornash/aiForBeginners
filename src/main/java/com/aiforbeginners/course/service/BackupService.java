@@ -18,48 +18,50 @@ public class BackupService {
     }
 
     private static final List<String> MAIN_TABLES =
-            List.of("sections", "lessons", "exercises", "quiz_questions");
+            List.of("ai_sections", "ai_lessons", "ai_exercises", "ai_quiz_questions");
+    private static final List<String> BACKUP_TABLES =
+            List.of("backup_sections", "backup_lessons", "backup_exercises", "backup_quiz_questions");
 
     private static final Map<String, String> COPY_QUERIES = new LinkedHashMap<>();
 
     static {
         COPY_QUERIES.put("backup_sections",
                 "INSERT INTO backup_sections (id, title, description, sort_order) " +
-                "SELECT id, title, description, sort_order FROM sections");
+                "SELECT id, title, description, sort_order FROM ai_sections");
         COPY_QUERIES.put("backup_lessons",
                 "INSERT INTO backup_lessons (id, section_id, title, content, image_path, sort_order, " +
                 "scenario_title, scenario_description, scenario_complete_positive, scenario_complete_negative) " +
                 "SELECT id, section_id, title, content, image_path, sort_order, " +
-                "scenario_title, scenario_description, scenario_complete_positive, scenario_complete_negative FROM lessons");
+                "scenario_title, scenario_description, scenario_complete_positive, scenario_complete_negative FROM ai_lessons");
         COPY_QUERIES.put("backup_exercises",
                 "INSERT INTO backup_exercises (id, lesson_id, prompt, optiona, optionb, optionc, optiond, " +
                 "correct_answer, feedback_correct, feedback_wrong, sort_order) " +
                 "SELECT id, lesson_id, prompt, optiona, optionb, optionc, optiond, " +
-                "correct_answer, feedback_correct, feedback_wrong, sort_order FROM exercises");
+                "correct_answer, feedback_correct, feedback_wrong, sort_order FROM ai_exercises");
         COPY_QUERIES.put("backup_quiz_questions",
                 "INSERT INTO backup_quiz_questions (id, question_text, optiona, optionb, optionc, optiond, " +
                 "correct_answer, sort_order) " +
-                "SELECT id, question_text, optiona, optionb, optionc, optiond, correct_answer, sort_order FROM quiz_questions");
+                "SELECT id, question_text, optiona, optionb, optionc, optiond, correct_answer, sort_order FROM ai_quiz_questions");
     }
 
     private static final Map<String, String> RESTORE_QUERIES = new LinkedHashMap<>();
 
     static {
         RESTORE_QUERIES.put("backup_sections",
-                "INSERT INTO sections (id, title, description, sort_order) " +
+                "INSERT INTO ai_sections (id, title, description, sort_order) " +
                 "SELECT id, title, description, sort_order FROM backup_sections");
         RESTORE_QUERIES.put("backup_lessons",
-                "INSERT INTO lessons (id, section_id, title, content, image_path, sort_order, " +
+                "INSERT INTO ai_lessons (id, section_id, title, content, image_path, sort_order, " +
                 "scenario_title, scenario_description, scenario_complete_positive, scenario_complete_negative) " +
                 "SELECT id, section_id, title, content, image_path, sort_order, " +
                 "scenario_title, scenario_description, scenario_complete_positive, scenario_complete_negative FROM backup_lessons");
         RESTORE_QUERIES.put("backup_exercises",
-                "INSERT INTO exercises (id, lesson_id, prompt, optiona, optionb, optionc, optiond, " +
+                "INSERT INTO ai_exercises (id, lesson_id, prompt, optiona, optionb, optionc, optiond, " +
                 "correct_answer, feedback_correct, feedback_wrong, sort_order) " +
                 "SELECT id, lesson_id, prompt, optiona, optionb, optionc, optiond, " +
                 "correct_answer, feedback_correct, feedback_wrong, sort_order FROM backup_exercises");
         RESTORE_QUERIES.put("backup_quiz_questions",
-                "INSERT INTO quiz_questions (id, question_text, optiona, optionb, optionc, optiond, " +
+                "INSERT INTO ai_quiz_questions (id, question_text, optiona, optionb, optionc, optiond, " +
                 "correct_answer, sort_order) " +
                 "SELECT id, question_text, optiona, optionb, optionc, optiond, correct_answer, sort_order FROM backup_quiz_questions");
     }
@@ -116,8 +118,8 @@ public class BackupService {
     public Map<String, Integer> backup() {
         ensureBackupTables();
         Map<String, Integer> counts = new LinkedHashMap<>();
-        for (String table : MAIN_TABLES) {
-            jdbcTemplate.execute("TRUNCATE TABLE backup_" + table);
+        for (String table : BACKUP_TABLES) {
+            jdbcTemplate.execute("TRUNCATE TABLE " + table);
         }
         for (String backupTable : COPY_QUERIES.keySet()) {
             int rows = jdbcTemplate.update(COPY_QUERIES.get(backupTable));
@@ -128,9 +130,9 @@ public class BackupService {
 
     public boolean isBackupEmpty() {
         ensureBackupTables();
-        for (String table : MAIN_TABLES) {
+        for (String table : BACKUP_TABLES) {
             Integer count = jdbcTemplate.queryForObject(
-                    "SELECT COUNT(*) FROM backup_" + table, Integer.class);
+                    "SELECT COUNT(*) FROM " + table, Integer.class);
             if (count != null && count > 0) {
                 return false;
             }
@@ -142,7 +144,7 @@ public class BackupService {
     public Map<String, Integer> restoreFromBackup() {
         ensureBackupTables();
         jdbcTemplate.execute(
-                "TRUNCATE TABLE sections, exercises, quiz_questions, quiz_attempts, user_progress, quiz_answers CASCADE");
+                "TRUNCATE TABLE ai_sections, ai_exercises, ai_quiz_questions, ai_quiz_attempts, ai_user_progress, ai_quiz_answers CASCADE");
 
         Map<String, Integer> counts = new LinkedHashMap<>();
         for (String backupTable : RESTORE_QUERIES.keySet()) {
@@ -156,7 +158,7 @@ public class BackupService {
     private void resetSequences() {
         for (String table : MAIN_TABLES) {
             String seq = jdbcTemplate.queryForObject(
-                    "SELECT pg_get_serial_sequence('" + table + "', 'id')", String.class);
+                    "SELECT pg_get_serial_sequence('public." + table + "', 'id')", String.class);
             if (seq != null) {
                 jdbcTemplate.execute("SELECT setval('" + seq + "', COALESCE((SELECT MAX(id) FROM "
                         + table + "), 1), true)");

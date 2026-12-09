@@ -5,9 +5,15 @@ services:
     environment:
       POSTGRES_DB: ai_for_beginners
       POSTGRES_USER: ai
-      POSTGRES_PASSWORD: ai123
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
     volumes:
       - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ai -d ai_for_beginners"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
     networks:
       - appnet
 
@@ -15,20 +21,23 @@ services:
     build: .
     restart: unless-stopped
     ports:
-      - "8080:8080"
+      - "${APP_PORT:-8082}:8080"
     environment:
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/ai_for_beginners
       SPRING_DATASOURCE_USERNAME: ai
-      SPRING_DATASOURCE_PASSWORD: ai123
-      APP_BASE_URL: ${APP_BASE_URL:-http://localhost:8080}
-      SPRING_MAIL_HOST: ${SPRING_MAIL_HOST:-smtp.gmail.com}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      APP_BOOTSTRAP_ADMIN_PASSWORD: ${ADMIN_PASSWORD:?Set ADMIN_PASSWORD in .env}
+      APP_BOOTSTRAP_USER_PASSWORD: ${DEMO_USER_PASSWORD:?Set DEMO_USER_PASSWORD in .env}
+      APP_BASE_URL: ${APP_BASE_URL:-http://localhost:8082}
+      SPRING_MAIL_HOST: ${SPRING_MAIL_HOST:-smtp.resend.com}
       SPRING_MAIL_PORT: ${SPRING_MAIL_PORT:-587}
-      SPRING_MAIL_USERNAME: ${SPRING_MAIL_USERNAME}
-      SPRING_MAIL_PASSWORD: ${SPRING_MAIL_PASSWORD}
+      SPRING_MAIL_USERNAME: ${SPRING_MAIL_USERNAME:-resend}
+      SPRING_MAIL_PASSWORD: ${SPRING_MAIL_PASSWORD:-}
     volumes:
       - uploads:/app/uploads
     depends_on:
-      - postgres
+      postgres:
+        condition: service_healthy
     networks:
       - appnet
 
