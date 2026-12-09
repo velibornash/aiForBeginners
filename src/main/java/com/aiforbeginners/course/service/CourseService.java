@@ -3,6 +3,7 @@ package com.aiforbeginners.course.service;
 import com.aiforbeginners.course.model.*;
 import com.aiforbeginners.course.repository.*;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
@@ -20,6 +21,9 @@ import java.util.UUID;
 @Service
 @RequiredArgsConstructor
 public class CourseService {
+
+    @Value("${app.quiz.pass-threshold:80}")
+    private double passThreshold;
 
     private final SectionRepository sectionRepository;
     private final LessonRepository lessonRepository;
@@ -121,7 +125,7 @@ public class CourseService {
 
         attempt.setScore(correct);
         attempt.setPercentage((correct * 100.0) / questions.size());
-        attempt.setPassed(attempt.getPercentage() >= 90.0);
+        attempt.setPassed(attempt.getPercentage() >= passThreshold);
 
         QuizAttempt saved = attemptRepository.save(attempt);
 

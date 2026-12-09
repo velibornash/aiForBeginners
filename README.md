@@ -1,4 +1,4 @@
-# AI for Beginners – E-learning Platform
+# AI od nule za manje od mesec dana – 28-dnevni AI izazov
 
 Spring Boot aplikacija za novi kurs **AI for Beginners**, sa istim radnim modelom kao prethodni projekat:
 
@@ -49,4 +49,9 @@ Docker Compose koristi novu bazu `ai_for_beginners` i nove tablice sa prefiksom 
 - `ai_quiz_answers`
 - `ai_user_progress`
 
-Nema inicijalno ubačenih lekcija, vežbi ili pitanja.
+Inicijalni sadržaj kursa:
+
+- 28 lekcija podeljenih u četiri nedelje
+- 28 interaktivnih vežbi
+- 20 pitanja završnog testa
+- Prag prolaska: 80% (16 od 20)
