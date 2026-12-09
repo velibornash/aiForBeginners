@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head(${lesson.title})}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+
+<style>
+    .scenario-opt-btn {
+        display: block;
+        width: 100%;
+        text-align: left;
+        padding: 0.75rem 1rem;
+        border: 1px solid #d8d3e5;
+        border-radius: 8px;
+        background: #ffffff;
+        color: #1c1829;
+        font-weight: 500;
+        transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+    .scenario-opt-btn:hover { border-color: #2b1c3d; background: #f6f2fb; }
+    .scenario-opt-btn.is-correct {
+        background: #d4edda !important;
+        border-color: #28a745 !important;
+        color: #155724 !important;
+    }
+    .scenario-opt-btn.is-wrong {
+        background: #f8d7da !important;
+        border-color: #dc3545 !important;
+        color: #721c24 !important;
+    }
+    .ai-bubble.is-success {
+        background: #d4edda;
+        border: 1px solid #28a745;
+        color: #155724;
+        border-radius: 8px;
+        padding: 0.75rem 1rem;
+    }
+    .ai-bubble.is-error {
+        background: #f8d7da;
+        border: 1px solid #dc3545;
+        color: #721c24;
+        border-radius: 8px;
+        padding: 0.75rem 1rem;
+    }
+    .user-bubble {
+        background: #2b1c3d;
+        color: #ffffff;
+        border-radius: 8px;
+        padding: 0.75rem 1rem;
+    }
+</style>
+
+<div class="container my-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <small class="text-muted" th:text="'Lekcija ' + ${currentIndex} + ' od ' + ${totalLessons}">Lekcija 1 od 17</small>
+        <a href="/dashboard" class="btn btn-sm btn-outline-secondary">← Nazad na pregled</a>
+    </div>
+
+    <!-- MAIN LESSON CARD -->
+    <div class="card shadow-sm p-4 mb-4">
+        <h2 th:text="${lesson.title}" class="mb-4">Naslov lekcije</h2>
+
+        <div th:if="${lesson.imagePath}" class="mb-4 text-center">
+            <img th:src="${lesson.imagePath}" class="img-fluid rounded shadow-sm" style="max-height:450px" alt="Slika lekcije">
+        </div>
+
+        <div class="lesson-content" th:utext="${lesson.content}">
+            Sadržaj lekcije...
+        </div>
+    </div>
+
+    <!-- COURSEBOX-STYLE SCENARIO EXERCISE SECTION -->
+    <div th:if="${exercises != null and !exercises.isEmpty()}" class="scenario-wrapper card shadow-sm mb-5 overflow-hidden" id="scenarioCard">
+        <!-- HEADER WITH DARK STYLISH OVERLAY -->
+        <div class="scenario-header p-4 text-white position-relative" style="background: linear-gradient(135deg, #1e1b2e 0%, #2f2747 60%, #46284f 100%);">
+            <div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
+                <div>
+                    <div class="text-uppercase tracking-wider small fw-semibold" style="letter-spacing: 2px; color: #a594c7;">SCENARIO</div>
+                    <h3 class="fw-bold mb-0 text-white"
+                        th:text="${lesson.scenarioTitle != null and not #strings.isEmpty(lesson.scenarioTitle) ? lesson.scenarioTitle : 'Interaktivni scenario'}">
+                        Interaktivni scenario
+                    </h3>
+                </div>
+                <div>
+                    <span class="badge rounded-pill px-3 py-2 fw-normal" id="scenarioStatusBadge"
+                          style="background: rgba(255, 255, 255, 0.15); border: 1px solid rgba(255, 255, 255, 0.25); font-size: 0.85rem;">
+                        Ready
+                    </span>
+                </div>
+            </div>
+        </div>
+
+        <!-- SCENARIO INTRO VIEW (Visible before Start) -->
+        <div id="scenarioIntroView" class="p-4 p-md-5 text-center bg-light">
+            <p class="lead text-dark mx-auto mb-4" style="max-width: 780px;"
+               th:text="${lesson.scenarioDescription != null and not #strings.isEmpty(lesson.scenarioDescription) ? lesson.scenarioDescription : 'Analiziraj situaciju i izaberi najprikladniji odgovor.'}">
+                Analiziraj situaciju i izaberi najprikladniji odgovor.
+            </p>
+
+            <div class="d-flex justify-content-center flex-wrap gap-2 mb-4">
+                <span class="badge rounded-pill bg-white text-secondary border px-3 py-2">Prijava rizika</span>
+                <span class="badge rounded-pill bg-white text-secondary border px-3 py-2">Kontrola pristupa</span>
+                <span class="badge rounded-pill bg-white text-secondary border px-3 py-2">Evakuacija</span>
+                <span class="badge rounded-pill bg-white text-secondary border px-3 py-2">Saradnja sa službama</span>
+            </div>
+
+            <div>
+                <button type="button" class="btn btn-lg px-5 py-3 text-white fw-bold shadow" id="btnStartScenario"
+                        style="background-color: #2b1c3d; border-radius: 8px; border: none; transition: transform 0.15s ease;">
+                    Pokreni vežbu
+                </button>
+            </div>
+            <div class="text-muted small mt-2">
+                <span th:text="${exercises.size()}">2</span> odluke · Predefinisani scenario
+            </div>
+        </div>
+
+        <!-- SCENARIO ACTIVE INTERACTIVE VIEW (Hidden initially) -->
+        <div id="scenarioActiveView" class="p-4 p-md-5" style="display: none; background: #faf9fc;">
+            <p class="text-muted mb-4 small">
+                U svakoj od <span th:text="${exercises.size()}">2</span> odluke izaberi reakciju koja najbolje štiti ljude i poštuje zvaničnu proceduru.
+            </p>
+
+            <!-- CHAT HISTORY OF COMPLETED QUESTIONS -->
+            <div id="scenarioHistory"></div>
+
+            <!-- CURRENT ACTIVE QUESTION CONTAINER -->
+            <div id="currentQuestionBox">
+                <!-- RENDERED BY JAVASCRIPT -->
+            </div>
+
+            <!-- COMPLETION VIEW -->
+            <div id="scenarioCompleteBox" style="display: none;" class="text-center py-4">
+                <div class="mb-3 text-warning fs-3" id="scenarioStars">★★★★★</div>
+                <h4 class="fw-bold text-dark mb-2" id="scenarioCompleteTitle">Vežba je uspešno završena!</h4>
+                <p class="text-muted mx-auto mb-4" style="max-width: 650px;" id="completionSummaryText">
+                    Odlično razumeš krizni redosled. Prepoznaješ šta treba prijaviti, kada se udaljiti i kako sarađivati bez preuzimanja tuđih ovlašćenja.
+                </p>
+                <div class="d-flex justify-content-center gap-3">
+                    <button type="button" class="btn btn-outline-dark" id="btnRestartScenario">
+                        ↺ Ponovi vežbu
+                    </button>
+                    <a th:if="${next}" th:href="@{/lesson/{id}(id=${next.id})}" class="btn btn-primary">
+                        Sledeća lekcija →
+                    </a>
+                    <a th:unless="${next}" href="/quiz" class="btn btn-success">
+                        Pređi na završni test →
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- PREV / NEXT NAVIGATION -->
+    <div class="d-flex justify-content-between align-items-center mt-4 mb-5">
+        <a th:if="${prev}" th:href="@{/lesson/{id}(id=${prev.id})}" class="btn btn-outline-primary">
+            ← Prethodna lekcija
+        </a>
+        <span th:unless="${prev}"></span>
+
+        <a th:if="${next}" th:href="@{/lesson/{id}(id=${next.id})}" class="btn btn-primary">
+            Sledeća lekcija →
+        </a>
+        <a th:unless="${next}" href="/quiz" class="btn btn-success">
+            Završni kviz →
+        </a>
+    </div>
+</div>
+
+<!-- EMBEDDED EXERCISE DATA -->
+<script th:inline="javascript">
+    var exercisesData = [[${exerciseData}]];
+    var completeMsgPositive = [[${lesson.scenarioCompletePositive}]];
+    var completeMsgNegative = [[${lesson.scenarioCompleteNegative}]];
+</script>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    if (!exercisesData || exercisesData.length === 0) return;
+
+    let currentIndex = 0;
+    let correctCount = 0;
+
+    var introView = document.getElementById('scenarioIntroView');
+    var activeView = document.getElementById('scenarioActiveView');
+    var statusBadge = document.getElementById('scenarioStatusBadge');
+    var historyBox = document.getElementById('scenarioHistory');
+    var currentBox = document.getElementById('currentQuestionBox');
+    var completeBox = document.getElementById('scenarioCompleteBox');
+    var btnStart = document.getElementById('btnStartScenario');
+    var btnRestart = document.getElementById('btnRestartScenario');
+
+    btnStart.addEventListener('click', function () {
+        introView.style.display = 'none';
+        activeView.style.display = 'block';
+        statusBadge.textContent = 'In progress';
+        statusBadge.style.background = '#28a745';
+        statusBadge.style.color = '#ffffff';
+        statusBadge.style.border = 'none';
+        currentIndex = 0;
+        correctCount = 0;
+        historyBox.innerHTML = '';
+        renderCurrentQuestion();
+    });
+
+    btnRestart.addEventListener('click', function () {
+        completeBox.style.display = 'none';
+        currentBox.style.display = 'block';
+        statusBadge.textContent = 'In progress';
+        statusBadge.style.background = '#28a745';
+        currentIndex = 0;
+        correctCount = 0;
+        historyBox.innerHTML = '';
+        renderCurrentQuestion();
+    });
+
+    function renderCurrentQuestion() {
+        if (currentIndex >= exercisesData.length) {
+            finishScenario();
+            return;
+        }
+
+        var q = exercisesData[currentIndex];
+        var options = [
+            { key: 'A', text: q.optionA },
+            { key: 'B', text: q.optionB },
+            { key: 'C', text: q.optionC },
+            { key: 'D', text: q.optionD }
+        ].filter(function(opt) { return opt.text && opt.text.trim().length > 0; });
+
+        var optionsHtml = options.map(function(opt) {
+            return '<button type="button" class="scenario-opt-btn" data-key="' + opt.key + '">' + escapeHtml(opt.text) + '</button>';
+        }).join('');
+
+        currentBox.innerHTML = `
+            <div class="mb-4">
+                <div class="small text-muted mb-2 fw-semibold">Scenario</div>
+                <div class="p-3 bg-white rounded-3 border mb-3 shadow-sm" style="font-size: 1.05rem; font-weight: 500; color: #1c1829;">
+                    ${escapeHtml(q.prompt)}
+                </div>
+                <div class="d-flex flex-column gap-2" id="optionsContainer">
+                    ${optionsHtml}
+                </div>
+            </div>
+            <div id="feedbackContainer" class="mt-3" style="display:none;"></div>
+        `;
+
+        var optButtons = currentBox.querySelectorAll('.scenario-opt-btn');
+        optButtons.forEach(function(btn) {
+            btn.addEventListener('click', function () {
+                var selectedKey = btn.getAttribute('data-key');
+                handleAnswer(q, selectedKey, btn, optButtons);
+            });
+        });
+    }
+
+    function handleAnswer(q, selectedKey, clickedBtn, allButtons) {
+        allButtons.forEach(function(b) { b.disabled = true; });
+
+        var isCorrect = (selectedKey === q.correctAnswer);
+        if (isCorrect) correctCount++;
+
+        if (isCorrect) {
+            clickedBtn.classList.add('is-correct');
+        } else {
+            clickedBtn.classList.add('is-wrong');
+            allButtons.forEach(function(b) {
+                if (b.getAttribute('data-key') === q.correctAnswer) {
+                    b.classList.add('is-correct');
+                }
+            });
+        }
+
+        var feedbackBox = document.getElementById('feedbackContainer');
+        var feedbackText = isCorrect
+            ? (q.feedbackCorrect && q.feedbackCorrect.trim() ? q.feedbackCorrect : 'Tačno! Izabrali ste ispravan postupak.')
+            : (q.feedbackWrong && q.feedbackWrong.trim() ? q.feedbackWrong : 'Pogrešan izbor. Tačan odgovor je opcija ' + q.correctAnswer + '.');
+
+        feedbackBox.innerHTML = `
+            <div class="ai-bubble mb-3 ${isCorrect ? 'is-success' : 'is-error'}">
+                <div class="small fw-bold mb-1">${isCorrect ? '✓ Tačno!' : '✗ Pogrešan izbor'}</div>
+                <div>${escapeHtml(feedbackText)}</div>
+                ${!isCorrect ? '<div class="mt-1 small"><strong>Tačan odgovor:</strong> Opcija ' + q.correctAnswer + '</div>' : ''}
+            </div>
+        `;
+        feedbackBox.style.display = 'block';
+
+        var selectedOpt = [
+            { key: 'A', text: q.optionA },
+            { key: 'B', text: q.optionB },
+            { key: 'C', text: q.optionC },
+            { key: 'D', text: q.optionD }
+        ].find(function(o) { return o.key === selectedKey; });
+
+        setTimeout(function () {
+            historyBox.innerHTML += `
+                <div class="mb-4">
+                    <div class="small text-muted mb-1 fw-semibold">Scenario</div>
+                    <div class="p-3 bg-white rounded-3 border mb-2" style="color: #1c1829;">
+                        ${escapeHtml(q.prompt)}
+                    </div>
+                    <div class="user-bubble mb-2">
+                        ${escapeHtml(selectedOpt ? selectedOpt.text : selectedKey)}
+                    </div>
+                    <div class="ai-bubble ${isCorrect ? 'is-success' : 'is-error'}">
+                        <div class="small fw-bold mb-1">${isCorrect ? '✓ Tačno' : '✗ Netačno'}</div>
+                        <div>${escapeHtml(feedbackText)}</div>
+                    </div>
+                </div>
+            `;
+
+            currentIndex++;
+            renderCurrentQuestion();
+        }, 1600);
+    }
+
+    function finishScenario() {
+        currentBox.style.display = 'none';
+        completeBox.style.display = 'block';
+        statusBadge.textContent = 'Complete';
+        statusBadge.style.background = '#1e1b2e';
+        statusBadge.style.color = '#ffffff';
+
+        var total = exercisesData.length;
+        var pct = total > 0 ? correctCount / total : 0;
+        var passed = pct >= 0.5;
+
+        var starsEl = document.getElementById('scenarioStars');
+        if (starsEl) {
+            var filled = Math.round(pct * 5);
+            starsEl.textContent = '★'.repeat(filled) + '☆'.repeat(5 - filled);
+        }
+
+        var titleEl = document.getElementById('scenarioCompleteTitle');
+        if (titleEl) {
+            titleEl.textContent = passed ? 'Vežba je uspešno završena!' : 'Vežba NIJE uspešno završena';
+            if (passed) {
+                titleEl.classList.add('text-dark');
+                titleEl.classList.remove('text-danger');
+            } else {
+                titleEl.classList.add('text-danger');
+                titleEl.classList.remove('text-dark');
+            }
+        }
+
+        var msg = passed
+            ? (completeMsgPositive || 'Odlično, izabrali ste najprikladniji odgovor. Nastavi tako!')
+            : (completeMsgNegative || 'Ponovi lekciju i obrati pažnju na protokole pre nego što završiš vežbu.');
+
+        var summaryEl = document.getElementById('completionSummaryText');
+        summaryEl.textContent = msg + ' (' + correctCount + '/' + total + ' tačnih odgovora).';
+    }
+
+    function escapeHtml(text) {
+        if (!text) return '';
+        var div = document.createElement('div');
+        div.textContent = text;
+        return div.innerHTML;
+    }
+});
+</script>
+</body>
+</html>

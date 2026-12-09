@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Admin')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+
+<div class="container">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 class="mb-0">Admin panel – Upravljanje kursom</h2>
+        <a href="/dashboard" class="btn btn-outline-primary">
+            <i class="bi bi-arrow-left"></i> Idi na kurs
+        </a>
+    </div>
+
+    <div th:if="${success}" class="alert alert-success" th:text="${success}"></div>
+    <div th:if="${error}" class="alert alert-danger" th:text="${error}"></div>
+
+    <!-- TABS -->
+    <ul class="nav nav-tabs" id="adminTabs" role="tablist">
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" th:classappend="${activeTab == 'backup'} ? 'active'" id="tab-backup-btn"
+                    data-bs-toggle="tab" data-bs-target="#tab-backup" type="button" role="tab">
+                <i class="bi bi-shield-check"></i> Sigurnosne kopije
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" th:classappend="${activeTab == 'lessons'} ? 'active'" id="tab-lessons-btn"
+                    data-bs-toggle="tab" data-bs-target="#tab-lessons" type="button" role="tab">
+                <i class="bi bi-journal-text"></i> Upravljanje lekcijama
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" th:classappend="${activeTab == 'quiz'} ? 'active'" id="tab-quiz-btn"
+                    data-bs-toggle="tab" data-bs-target="#tab-quiz" type="button" role="tab">
+                <i class="bi bi-question-circle"></i> Upravljanje pitanjima kviza
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" th:classappend="${activeTab == 'users'} ? 'active'" id="tab-users-btn"
+                    data-bs-toggle="tab" data-bs-target="#tab-users" type="button" role="tab">
+                <i class="bi bi-people"></i> Administracija korisnika
+            </button>
+        </li>
+    </ul>
+
+    <div class="tab-content mt-3">
+        <!-- ===== TAB: SIGURNOSNE KOPIJE ===== -->
+        <div class="tab-pane fade" th:classappend="${activeTab == 'backup'} ? 'show active'" id="tab-backup" role="tabpanel">
+            <div class="card mb-4 border-secondary">
+                <div class="card-header bg-secondary text-white fw-bold">Sigurnosne kopije</div>
+                <div class="card-body">
+                    <p class="text-muted small">Backup čuva sekcije, lekcije, vežbe i pitanja kviza. Korisnici se ne backup-uju.</p>
+                    <div class="d-flex gap-2 flex-wrap">
+                        <form th:action="@{/admin/backup}" method="post">
+                            <button class="btn btn-outline-primary" type="submit">
+                                <i class="fas fa-save"></i> Backup trenutno stanje
+                            </button>
+                        </form>
+                        <form th:action="@{/admin/init-course}" method="post"
+                              onsubmit="return confirm('Vratiti kurs iz backupa? Sve trenutne izmene biće obrisane.')">
+                            <button class="btn btn-outline-danger" type="submit">
+                                <i class="fas fa-redo"></i> Inicijalizuj kurs iz backupa
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ===== TAB: UPRAVLJANJE LEKCIJAMA ===== -->
+        <div class="tab-pane fade" th:classappend="${activeTab == 'lessons'} ? 'show active'" id="tab-lessons" role="tabpanel">
+            <!-- ADD NEW SECTION -->
+            <div class="card mb-4 border-primary">
+                <div class="card-header bg-primary text-white fw-bold">+ Nova sekcija</div>
+                <div class="card-body">
+                    <form th:action="@{/admin/section/add}" method="post" class="row g-2 align-items-end">
+                        <div class="col-md-4">
+                            <label class="form-label">Naslov sekcije</label>
+                            <input type="text" name="title" class="form-control" placeholder="npr. Nova tema" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Opis (opciono)</label>
+                            <input type="text" name="description" class="form-control" placeholder="Kratak opis">
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label">Redosled</label>
+                            <input type="number" name="sortOrder" class="form-control" value="99">
+                        </div>
+                        <div class="col-md-2">
+                            <button class="btn btn-primary w-100">Dodaj sekciju</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- EXISTING SECTIONS -->
+            <div th:each="section : ${sections}" class="card mb-4">
+                <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+                    <div>
+                        <strong th:text="${section.title}">Sekcija</strong>
+                        <small class="text-muted ms-2" th:text="'ID: ' + ${section.id}"></small>
+                    </div>
+                    <div class="d-flex gap-2 flex-wrap">
+                        <form th:action="@{/admin/section/{id}/edit(id=${section.id})}" method="post" class="d-flex gap-1 align-items-center">
+                            <input type="text" name="title" th:value="${section.title}" class="form-control form-control-sm" style="width:180px" required>
+                            <input type="hidden" name="description" th:value="${section.description}">
+                            <input type="number" name="sortOrder" th:value="${section.sortOrder}" class="form-control form-control-sm" style="width:70px">
+                            <button class="btn btn-sm btn-outline-secondary" title="Sačuvaj sekciju">Sačuvaj</button>
+                        </form>
+                        <form th:action="@{/admin/section/{id}/delete(id=${section.id})}" method="post"
+                              onsubmit="return confirm('Obrisati sekciju i sve njene lekcije?')">
+                            <button class="btn btn-sm btn-outline-danger">Obriši sekciju</button>
+                        </form>
+                    </div>
+                </div>
+
+                <ul class="list-group list-group-flush">
+                    <li th:each="lesson : ${section.lessons}" class="list-group-item d-flex justify-content-between align-items-center">
+                        <div>
+                            <span th:text="${lesson.sortOrder} + '. ' + ${lesson.title}">Lekcija</span>
+                            <span th:if="${lesson.imagePath}" class="badge bg-info ms-2">ima sliku</span>
+                        </div>
+                        <div>
+                            <a th:href="@{/admin/lesson/{id}/edit(id=${lesson.id})}" class="btn btn-sm btn-outline-primary">Izmeni</a>
+                            <a th:href="@{/admin/lesson/{id}/exercises(id=${lesson.id})}" class="btn btn-sm btn-outline-success">Vežbe</a>
+                            <form th:action="@{/admin/lesson/{id}/delete(id=${lesson.id})}" method="post" class="d-inline"
+                                  onsubmit="return confirm('Obrisati lekciju?')">
+                                <button class="btn btn-sm btn-outline-danger">Obriši</button>
+                            </form>
+                        </div>
+                    </li>
+                    <li th:if="${#lists.isEmpty(section.lessons)}" class="list-group-item text-muted">Nema lekcija</li>
+                </ul>
+
+                <div class="card-body">
+                    <form th:action="@{/admin/lesson/add}" method="post" class="row g-2">
+                        <input type="hidden" name="sectionId" th:value="${section.id}">
+                        <div class="col-md-4">
+                            <input type="text" name="title" class="form-control form-control-sm" placeholder="Naslov nove lekcije" required>
+                        </div>
+                        <div class="col-md-4">
+                            <input type="text" name="content" class="form-control form-control-sm" placeholder="Početni tekst" value="<p>Novi sadržaj...</p>">
+                        </div>
+                        <div class="col-md-2">
+                            <input type="number" name="sortOrder" class="form-control form-control-sm" placeholder="Redosled" value="99">
+                        </div>
+                        <div class="col-md-2">
+                            <button class="btn btn-sm btn-success w-100">+ Dodaj lekciju</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- ===== TAB: UPRAVLJANJE PITANJIMA KVIZA ===== -->
+        <div class="tab-pane fade" th:classappend="${activeTab == 'quiz'} ? 'show active'" id="tab-quiz" role="tabpanel">
+            <!-- ADD NEW QUESTION -->
+            <div class="card mb-4 border-primary">
+                <div class="card-header bg-primary text-white fw-bold">+ Novo pitanje</div>
+                <div class="card-body">
+                    <form th:action="@{/admin/quiz/add}" method="post">
+                        <div class="mb-3">
+                            <label class="form-label">Tekst pitanja</label>
+                            <textarea name="questionText" class="form-control" rows="2" required placeholder="Unesite pitanje..."></textarea>
+                        </div>
+                        <div class="row g-3 mb-3">
+                            <div class="col-md-6">
+                                <label class="form-label">Opcija A</label>
+                                <input type="text" name="optionA" class="form-control" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Opcija B</label>
+                                <input type="text" name="optionB" class="form-control" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Opcija C</label>
+                                <input type="text" name="optionC" class="form-control" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Opcija D (opciono)</label>
+                                <input type="text" name="optionD" class="form-control">
+                            </div>
+                        </div>
+                        <div class="row g-3 align-items-end">
+                            <div class="col-md-3">
+                                <label class="form-label">Tačan odgovor</label>
+                                <select name="correctAnswer" class="form-select" required>
+                                    <option value="A">A</option>
+                                    <option value="B">B</option>
+                                    <option value="C">C</option>
+                                    <option value="D">D</option>
+                                </select>
+                            </div>
+                            <div class="col-md-2">
+                                <label class="form-label">Redosled</label>
+                                <input type="number" name="sortOrder" class="form-control" value="99">
+                            </div>
+                            <div class="col-md-3">
+                                <button class="btn btn-primary w-100">Dodaj pitanje</button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- EXISTING QUESTIONS -->
+            <div th:each="q, stat : ${questions}" class="card mb-3">
+                <div class="card-header d-flex justify-content-between align-items-start">
+                    <div>
+                        <span class="badge bg-secondary me-2" th:text="${stat.index + 1}">1</span>
+                        <strong th:text="${q.questionText}">Pitanje</strong>
+                        <span class="badge bg-success ms-2" th:text="'Tačan: ' + ${q.correctAnswer}">Tačan: B</span>
+                    </div>
+                    <div class="d-flex gap-2">
+                        <button class="btn btn-sm btn-outline-primary" type="button"
+                                data-bs-toggle="collapse" th:data-bs-target="'#edit-' + ${q.id}">Izmeni</button>
+                        <form th:action="@{/admin/quiz/{id}/delete(id=${q.id})}" method="post" class="d-inline"
+                              onsubmit="return confirm('Obrisati pitanje?')">
+                            <button class="btn btn-sm btn-outline-danger">Obriši</button>
+                        </form>
+                    </div>
+                </div>
+
+                <div class="collapse" th:id="'edit-' + ${q.id}">
+                    <div class="card-body border-top">
+                        <form th:action="@{/admin/quiz/{id}/edit(id=${q.id})}" method="post">
+                            <div class="mb-3">
+                                <label class="form-label">Tekst pitanja</label>
+                                <textarea name="questionText" class="form-control" rows="2" required th:text="${q.questionText}"></textarea>
+                            </div>
+                            <div class="row g-3 mb-3">
+                                <div class="col-md-6">
+                                    <label class="form-label">Opcija A</label>
+                                    <input type="text" name="optionA" class="form-control" required th:value="${q.optionA}">
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">Opcija B</label>
+                                    <input type="text" name="optionB" class="form-control" required th:value="${q.optionB}">
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">Opcija C</label>
+                                    <input type="text" name="optionC" class="form-control" required th:value="${q.optionC}">
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">Opcija D (opciono)</label>
+                                    <input type="text" name="optionD" class="form-control" th:value="${q.optionD}">
+                                </div>
+                            </div>
+                            <div class="row g-3 align-items-end">
+                                <div class="col-md-3">
+                                    <label class="form-label">Tačan odgovor</label>
+                                    <select name="correctAnswer" class="form-select" required>
+                                        <option value="A" th:selected="${q.correctAnswer == 'A'}">A</option>
+                                        <option value="B" th:selected="${q.correctAnswer == 'B'}">B</option>
+                                        <option value="C" th:selected="${q.correctAnswer == 'C'}">C</option>
+                                        <option value="D" th:selected="${q.correctAnswer == 'D'}">D</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-2">
+                                    <label class="form-label">Redosled</label>
+                                    <input type="number" name="sortOrder" class="form-control" th:value="${q.sortOrder}">
+                                </div>
+                                <div class="col-md-3">
+                                    <button class="btn btn-success w-100">Sačuvaj izmene</button>
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
+                <div class="card-body pt-0">
+                    <div class="small text-muted">
+                        <span th:classappend="${q.correctAnswer == 'A'} ? 'text-success fw-bold'" th:text="'A: ' + ${q.optionA}"></span><br>
+                        <span th:classappend="${q.correctAnswer == 'B'} ? 'text-success fw-bold'" th:text="'B: ' + ${q.optionB}"></span><br>
+                        <span th:classappend="${q.correctAnswer == 'C'} ? 'text-success fw-bold'" th:text="'C: ' + ${q.optionC}"></span><br>
+                        <span th:if="${q.optionD != null and !q.optionD.isEmpty()}"
+                              th:classappend="${q.correctAnswer == 'D'} ? 'text-success fw-bold'"
+                              th:text="'D: ' + ${q.optionD}"></span>
+                    </div>
+                </div>
+            </div>
+
+            <div th:if="${#lists.isEmpty(questions)}" class="alert alert-info">Nema pitanja u kvizu.</div>
+        </div>
+
+        <!-- ===== TAB: ADMINISTRACIJA KORISNIKA ===== -->
+        <div class="tab-pane fade" th:classappend="${activeTab == 'users'} ? 'show active'" id="tab-users" role="tabpanel">
+            <!-- CREATE USER -->
+            <div class="card mb-4 border-primary">
+                <div class="card-header bg-primary text-white fw-bold">+ Novi korisnik</div>
+                <div class="card-body">
+                    <form th:action="@{/admin/user/add}" method="post" class="row g-3">
+                        <div class="col-md-3">
+                            <label class="form-label">Ime</label>
+                            <input type="text" name="firstName" class="form-control" required>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">Prezime</label>
+                            <input type="text" name="lastName" class="form-control" required>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">Email (login)</label>
+                            <input type="email" name="email" class="form-control" required>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">Kompanija</label>
+                            <input type="text" name="company" class="form-control">
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">Lozinka</label>
+                            <input type="text" name="password" class="form-control" required>
+                        </div>
+                        <div class="col-12">
+                            <button class="btn btn-primary">Kreiraj korisnika</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- USERS LIST -->
+            <div class="card">
+                <div class="card-header fw-bold">Korisnici</div>
+                <div class="card-body border-bottom">
+                    <div class="d-flex gap-2 flex-wrap mb-3">
+                        <form th:action="@{/admin/user/send-all-credentials}" method="post"
+                              onsubmit="return confirm('Poslati nove pristupne podatke svim korisnicima bez poslatog mejla? Lozinke će biti resetovane.')">
+                            <button class="btn btn-sm btn-outline-primary" type="submit">
+                                <i class="bi bi-envelope-plus"></i> Pošalji mejl svima (nije poslat)
+                            </button>
+                        </form>
+                        <form th:action="@{/admin/user/import}" method="post" enctype="multipart/form-data" class="d-flex gap-2 align-items-center">
+                            <input type="file" name="file" accept=".xlsx" class="form-control form-control-sm" style="width:260px" required>
+                            <button class="btn btn-sm btn-outline-success" type="submit">
+                                <i class="bi bi-upload"></i> Učitaj Excel
+                            </button>
+                        </form>
+                        <small class="text-muted align-self-center">Kolone: Ime, Prezime, Email, Kompanija, Lozinka (opciono)</small>
+                    </div>
+                    <div class="row g-2 align-items-end">
+                        <div class="col-md-3">
+                            <label class="form-label small mb-1">Pretraga</label>
+                            <input type="text" id="userSearch" class="form-control form-control-sm" placeholder="Ime, prezime, email, kompanija...">
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label small mb-1">Mejl poslat</label>
+                            <select id="filterEmail" class="form-select form-select-sm">
+                                <option value="">Svi</option>
+                                <option value="sent">Poslat</option>
+                                <option value="notsent">Nije poslat</option>
+                            </select>
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label small mb-1">Status testa</label>
+                            <select id="filterStatus" class="form-select form-select-sm">
+                                <option value="">Svi</option>
+                                <option value="passed">Položio</option>
+                                <option value="failed">Pao</option>
+                                <option value="none">Nije radio</option>
+                            </select>
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label small mb-1">Kreiran od</label>
+                            <input type="date" id="filterDateFrom" class="form-control form-control-sm">
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label small mb-1">Kreiran do</label>
+                            <input type="date" id="filterDateTo" class="form-control form-control-sm">
+                        </div>
+                        <div class="col-md-1">
+                            <button type="button" class="btn btn-sm btn-outline-secondary w-100" onclick="resetUserFilters()">Reset</button>
+                        </div>
+                    </div>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-striped table-hover mb-0 align-middle" id="usersTable">
+                        <thead>
+                            <tr>
+                                <th onclick="sortUsers(0)" style="cursor:pointer">Ime</th>
+                                <th onclick="sortUsers(1)" style="cursor:pointer">Prezime</th>
+                                <th onclick="sortUsers(2)" style="cursor:pointer">Email</th>
+                                <th onclick="sortUsers(3)" style="cursor:pointer">Kompanija</th>
+                                <th onclick="sortUsers(4)" style="cursor:pointer">Kreiran</th>
+                                <th onclick="sortUsers(5)" style="cursor:pointer">Poslat mejl</th>
+                                <th onclick="sortUsers(6)" style="cursor:pointer">Status testa</th>
+                                <th onclick="sortUsers(7)" style="cursor:pointer">Datum testa</th>
+                                <th>Sertifikat</th>
+                                <th>Akcije</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="u : ${users}"
+                                th:data-name="${u.firstName + ' ' + u.lastName}"
+                                th:data-email="${u.email}"
+                                th:data-company="${u.company}"
+                                th:data-created="${u.createdAt != null ? #temporals.format(u.createdAt, 'yyyy-MM-dd') : ''}"
+                                th:data-emailsent="${u.emailSentAt != null ? 'sent' : 'notsent'}"
+                                th:data-status="${latestAttempts[u.id] == null ? 'none' : (latestAttempts[u.id].passed ? 'passed' : 'failed')}">
+                                <td th:text="${u.firstName}">Ime</td>
+                                <td th:text="${u.lastName}">Prezime</td>
+                                <td th:text="${u.email}">email</td>
+                                <td th:text="${u.company}">-</td>
+                                <td th:text="${u.createdAt != null ? #temporals.format(u.createdAt, 'dd.MM.yyyy HH:mm') : '-'}">-</td>
+                                <td th:text="${u.emailSentAt != null ? #temporals.format(u.emailSentAt, 'dd.MM.yyyy HH:mm') : '-'}">-</td>
+                                <td>
+                                    <span th:if="${latestAttempts[u.id] == null}" class="badge bg-secondary">Nije radio</span>
+                                    <span th:if="${latestAttempts[u.id] != null and latestAttempts[u.id].passed}" class="badge bg-success">
+                                        Položio (<span th:text="${latestAttempts[u.id].score} + '/' + ${latestAttempts[u.id].totalQuestions}"></span>)
+                                    </span>
+                                    <span th:if="${latestAttempts[u.id] != null and !latestAttempts[u.id].passed}" class="badge bg-danger">
+                                        Pao (<span th:text="${latestAttempts[u.id].score} + '/' + ${latestAttempts[u.id].totalQuestions}"></span>)
+                                    </span>
+                                </td>
+                                <td th:text="${latestAttempts[u.id] != null ? #temporals.format(latestAttempts[u.id].attemptedAt, 'dd.MM.yyyy HH:mm') : '-'}">-</td>
+                                <td>
+                                    <div th:if="${latestAttempts[u.id] != null and latestAttempts[u.id].passed}">
+                                        <a th:href="@{/certificate/{id}(id=${latestAttempts[u.id].id})}" class="btn btn-sm btn-outline-success" target="_blank" title="Preuzmi PDF">
+                                            <i class="bi bi-download"></i> PDF
+                                        </a>
+                                        <a th:href="@{/verify/{code}(code=${latestAttempts[u.id].certificateCode})}" class="btn btn-sm btn-outline-info" target="_blank" title="Direktan link za verifikaciju">
+                                            <i class="bi bi-link-45deg"></i> Verify
+                                        </a>
+                                    </div>
+                                    <span th:unless="${latestAttempts[u.id] != null and latestAttempts[u.id].passed}" class="text-muted">-</span>
+                                </td>
+                                <td>
+                                    <button class="btn btn-sm btn-outline-secondary" type="button" data-bs-toggle="modal" th:data-bs-target="'#editUser' + ${u.id}">
+                                        <i class="bi bi-pencil"></i> Izmeni
+                                    </button>
+                                    <form th:action="@{/admin/user/{id}/send-credentials(id=${u.id})}" method="post" class="d-inline"
+                                          onsubmit="return confirm('Poslati nove pristupne podatke korisniku? Lozinka će biti resetovana.')">
+                                        <button class="btn btn-sm btn-outline-primary" type="submit">
+                                            <i class="bi bi-envelope"></i> Pošalji
+                                        </button>
+                                    </form>
+                                    <form th:action="@{/admin/user/{id}/delete(id=${u.id})}" method="post" class="d-inline"
+                                          onsubmit="return confirm('Obrisati korisnika?')">
+                                        <button class="btn btn-sm btn-outline-danger">Obriši</button>
+                                    </form>
+                                </td>
+                            </tr>
+                            <tr th:if="${#lists.isEmpty(users)}">
+                                <td colspan="10" class="text-center text-muted">Nema korisnika</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- EDIT USER MODALS -->
+            <div th:each="u : ${users}">
+                <div class="modal fade" th:id="'editUser' + ${u.id}" tabindex="-1" aria-hidden="true">
+                    <div class="modal-dialog">
+                        <div class="modal-content">
+                            <div class="modal-header">
+                                <h5 class="modal-title">Izmeni korisnika</h5>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                            </div>
+                            <form th:action="@{/admin/user/{id}/edit(id=${u.id})}" method="post">
+                                <div class="modal-body">
+                                    <div class="mb-3">
+                                        <label class="form-label">Ime</label>
+                                        <input type="text" name="firstName" class="form-control" th:value="${u.firstName}" required>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label">Prezime</label>
+                                        <input type="text" name="lastName" class="form-control" th:value="${u.lastName}" required>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label">Email (login)</label>
+                                        <input type="email" name="email" class="form-control" th:value="${u.email}" required>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label">Kompanija</label>
+                                        <input type="text" name="company" class="form-control" th:value="${u.company}">
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label">Nova lozinka (opciono)</label>
+                                        <input type="text" name="password" class="form-control" placeholder="Ostavi prazno da ne menjaš">
+                                    </div>
+                                </div>
+                                <div class="modal-footer">
+                                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Otkaži</button>
+                                    <button type="submit" class="btn btn-primary">Sačuvaj</button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+(function() {
+    const table = document.getElementById('usersTable');
+    if (!table) return;
+    const tbody = table.querySelector('tbody');
+    let sortCol = -1, sortAsc = true;
+
+    function rows() { return Array.from(tbody.querySelectorAll('tr[data-name]')); }
+
+    window.sortUsers = function(col) {
+        if (sortCol === col) sortAsc = !sortAsc; else { sortCol = col; sortAsc = true; }
+        const arr = rows();
+        arr.sort(function(a, b) {
+            const va = (a.cells[col]?.innerText || '').trim().toLowerCase();
+            const vb = (b.cells[col]?.innerText || '').trim().toLowerCase();
+            if (va < vb) return sortAsc ? -1 : 1;
+            if (va > vb) return sortAsc ? 1 : -1;
+            return 0;
+        });
+        arr.forEach(r => tbody.appendChild(r));
+    };
+
+    function applyFilters() {
+        const q = (document.getElementById('userSearch').value || '').toLowerCase();
+        const emailF = document.getElementById('filterEmail').value;
+        const statusF = document.getElementById('filterStatus').value;
+        const from = document.getElementById('filterDateFrom').value;
+        const to = document.getElementById('filterDateTo').value;
+        rows().forEach(r => {
+            let show = true;
+            if (q) {
+                const hay = (r.dataset.name + ' ' + r.dataset.email + ' ' + (r.dataset.company||'')).toLowerCase();
+                if (hay.indexOf(q) === -1) show = false;
+            }
+            if (emailF && r.dataset.emailsent !== emailF) show = false;
+            if (statusF && r.dataset.status !== statusF) show = false;
+            if (from && r.dataset.created < from) show = false;
+            if (to && r.dataset.created > to) show = false;
+            r.style.display = show ? '' : 'none';
+        });
+    }
+
+    ['userSearch','filterEmail','filterStatus','filterDateFrom','filterDateTo'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.addEventListener('input', applyFilters);
+        if (el && el.tagName === 'SELECT') el.addEventListener('change', applyFilters);
+    });
+
+    window.resetUserFilters = function() {
+        document.getElementById('userSearch').value = '';
+        document.getElementById('filterEmail').value = '';
+        document.getElementById('filterStatus').value = '';
+        document.getElementById('filterDateFrom').value = '';
+        document.getElementById('filterDateTo').value = '';
+        applyFilters();
+    };
+})();
+</script>
+</body>
+</html>

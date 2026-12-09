@@ -1,0 +1,17 @@
+target/
+.idea/
+*.iml
+.classpath
+.project
+.settings/
+uploads/
+data/
+*.log
+.DS_Store
+
+# DB backup / transfer artifacts
+ai_for_beginners.dump
+course_uploads.tar.gz
+
+# Local secrets
+application-local.properties
