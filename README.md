@@ -1,6 +1,6 @@
-# AI od nule za manje od mesec dana – 28-dnevni AI izazov
+# AI od nule za manje od mesec dana – AI i ChatGPT kurs
 
-Spring Boot aplikacija za novi kurs **AI for Beginners**, sa istim radnim modelom kao prethodni projekat:
+Spring Boot platforma za kurs **AI od nule za manje od mesec dana**, proširen uvodnom lekcijom i dodatnim programom **ChatGPT za svakodnevni posao**:
 
 - Sekcije i lekcije sa HTML sadržajem i slikama
 - Interaktivne vežbe vezane za lekcije
@@ -51,10 +51,11 @@ Docker Compose koristi novu bazu `ai_for_beginners` i nove tablice sa prefiksom 
 
 Inicijalni sadržaj kursa:
 
-- 28 lekcija podeljenih u četiri nedelje
-- 28 interaktivnih vežbi
-- 20 pitanja završnog testa
-- Prag prolaska: 80% (16 od 20)
+- 1 uvodna lekcija i 28 lekcija podeljenih u četiri nedelje
+- 5 ChatGPT modula sa 15 lekcija za poslovnu primenu (predviđeno 5–7 sati samostalnog rada)
+- 44 interaktivne vežbe, po jedna za svaku lekciju
+- 30 pitanja završnog testa (20 pitanja o osnovama AI i 10 o ChatGPT-u)
+- Prag prolaska: 80% (24 od 30)
 
 ## Produkciono pokretanje pomoću Dockera
 

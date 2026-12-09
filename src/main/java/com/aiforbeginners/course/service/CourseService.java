@@ -57,6 +57,10 @@ public class CourseService {
         return lessonRepository.count();
     }
 
+    public double getPassThreshold() {
+        return passThreshold;
+    }
+
     @Transactional
     public void markLessonCompleted(User user, Long lessonId) {
         Lesson lesson = getLesson(lessonId);

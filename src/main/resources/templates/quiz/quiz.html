@@ -7,7 +7,11 @@
 <div class="container">
     <div class="card p-4">
         <h2 class="mb-2">Završni test</h2>
-        <p class="text-muted">Za prolaz potrebno je tačno odgovoriti na <strong>9 od 10</strong> pitanja (90%).</p>
+        <p class="text-muted">
+            Za prolaz potrebno je tačno odgovoriti na
+            <strong th:text="${requiredCorrect} + ' od ' + ${questions.size()}">24 od 30</strong> pitanja
+            (<span th:text="${#numbers.formatDecimal(passThreshold,1,0)}">80</span>%).
+        </p>
         <hr>
 
         <form th:action="@{/quiz/submit}" method="post">

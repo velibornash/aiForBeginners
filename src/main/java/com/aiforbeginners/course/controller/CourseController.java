@@ -3,6 +3,7 @@ package com.aiforbeginners.course.controller;
 import com.aiforbeginners.course.model.Exercise;
 import com.aiforbeginners.course.model.Lesson;
 import com.aiforbeginners.course.model.QuizAttempt;
+import com.aiforbeginners.course.model.QuizQuestion;
 import com.aiforbeginners.course.model.Section;
 import com.aiforbeginners.course.model.User;
 import com.aiforbeginners.course.service.CourseService;
@@ -99,12 +100,15 @@ public class CourseController {
     @GetMapping("/quiz")
     public String quiz(@AuthenticationPrincipal UserDetails userDetails, Model model) {
         User user = userService.findByEmail(userDetails.getUsername());
+        List<QuizQuestion> questions = courseService.getAllQuestions();
         QuizAttempt passed = courseService.getLatestPassedAttempt(user.getId());
-        if (passed != null) {
+        if (passed != null && passed.getTotalQuestions() == questions.size()) {
             model.addAttribute("attempt", passed);
+            addQuizRequirements(model, passed.getTotalQuestions());
             return "quiz/result";
         }
-        model.addAttribute("questions", courseService.getAllQuestions());
+        model.addAttribute("questions", questions);
+        addQuizRequirements(model, questions.size());
         return "quiz/quiz";
     }
 
@@ -120,7 +124,14 @@ public class CourseController {
 
         QuizAttempt attempt = courseService.submitQuiz(user, answers);
         model.addAttribute("attempt", attempt);
+        addQuizRequirements(model, attempt.getTotalQuestions());
         return "quiz/result";
+    }
+
+    private void addQuizRequirements(Model model, int questionCount) {
+        double passThreshold = courseService.getPassThreshold();
+        model.addAttribute("passThreshold", passThreshold);
+        model.addAttribute("requiredCorrect", (int) Math.ceil(questionCount * passThreshold / 100));
     }
 
     @GetMapping("/certificate/{attemptId}")

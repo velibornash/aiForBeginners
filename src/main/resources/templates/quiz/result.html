@@ -29,11 +29,14 @@
             <div class="display-1 text-danger mb-3">✗</div>
             <h2 class="text-danger">Niste položili test</h2>
             <p class="lead" th:text="'Rezultat: ' + ${attempt.score} + ' / ' + ${attempt.totalQuestions} + ' (' + ${#numbers.formatDecimal(attempt.percentage,1,0)} + '%)'">70%</p>
-            <p>Potrebno je najmanje 9 tačnih odgovora (90%).</p>
+            <p>Potrebno je najmanje
+                <strong th:text="${requiredCorrect}">24</strong> tačnih odgovora
+                (<span th:text="${#numbers.formatDecimal(passThreshold,1,0)}">80</span>%).
+            </p>
             <div class="alert alert-warning mt-3">
-                <i class="bi bi-book"></i> Preporuka: ponovo pročitajte lekcije kursa, a zatim se obratite administratoru za novi pokušaj.
+                <i class="bi bi-book"></i> Preporuka: ponovo pročitajte lekcije koje obrađuju oblasti za koje želite dodatnu vežbu.
             </div>
-            <a href="/dashboard" class="btn btn-primary mt-3">Nazad na kurs</a>
+            <a href="/quiz" class="btn btn-primary mt-3">Pokušajte ponovo</a>
         </div>
 
         <hr class="my-4">
